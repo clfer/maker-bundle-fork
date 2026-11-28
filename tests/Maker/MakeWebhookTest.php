@@ -13,6 +13,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Maker;
 
 use Symfony\Bundle\MakerBundle\Maker\MakeWebhook;
 use Symfony\Bundle\MakerBundle\Test\MakerTestCase;
+use Symfony\Bundle\MakerBundle\Test\MakerTestDetails;
 use Symfony\Bundle\MakerBundle\Test\MakerTestRunner;
 use Symfony\Component\Yaml\Yaml;
 
@@ -23,9 +24,17 @@ class MakeWebhookTest extends MakerTestCase
         return MakeWebhook::class;
     }
 
+    // Without the package, the maker runs "composer require symfony/webhook" itself, inside the
+    // maker process and its 30 s timeout, so a slow composer run failed the test.
+    private static function createMakeWebhookTest(): MakerTestDetails
+    {
+        return self::buildMakerTest()
+            ->addExtraDependencies('symfony/webhook');
+    }
+
     public static function getTestDetails(): \Generator
     {
-        yield 'it_makes_webhook_with_no_prior_config_file' => [self::buildMakerTest()
+        yield 'it_makes_webhook_with_no_prior_config_file' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
                     'remote_service',    // webhook name
@@ -63,7 +72,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_non_interactively' => [self::buildMakerTest()
+        yield 'it_makes_webhook_non_interactively' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([], 'remote_service --no-interaction');
 
@@ -80,7 +89,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_rejects_an_invalid_webhook_name_non_interactively' => [self::buildMakerTest()
+        yield 'it_rejects_an_invalid_webhook_name_non_interactively' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([], '"not a name" --no-interaction', allowedToFail: true);
 
@@ -89,8 +98,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_with_prior_webhook' => [self::buildMakerTest()
-            ->addExtraDependencies('symfony/webhook')
+        yield 'it_makes_webhook_with_prior_webhook' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->copy('make-webhook/webhook.yaml', 'config/packages/webhook.yaml');
                 $runner->copy('make-webhook/RemoteServiceRequestParser.php', 'src/Webhook/RemoteServiceRequestParser.php');
@@ -148,7 +156,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_with_single_matcher' => [self::buildMakerTest()
+        yield 'it_makes_webhook_with_single_matcher' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
                     'remote_service',  // webhook name
@@ -179,7 +187,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_with_multiple_matchers' => [self::buildMakerTest()
+        yield 'it_makes_webhook_with_multiple_matchers' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
                     'remote_service',  // webhook name
@@ -233,7 +241,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_with_expression_language_injection' => [self::buildMakerTest()
+        yield 'it_makes_webhook_with_expression_language_injection' => [self::createMakeWebhookTest()
             ->addExtraDependencies('symfony/expression-language')
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
@@ -298,7 +306,7 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_makes_webhook_not_final' => [self::buildMakerTest()
+        yield 'it_makes_webhook_not_final' => [self::createMakeWebhookTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->writeFile(
                     'config/packages/dev/maker.yaml',
